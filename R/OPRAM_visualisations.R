@@ -4,22 +4,36 @@ library(ggplot2)
 library(sf)
 library(lubridate)
 rm(list=ls())
-species_name = "agrilus_anxius"
-year = 2023
+species_name = "ips_cembrae"
+year = "2041-2070"
+rcp=85
 county = 6  # 6=cork
-dataFolder = "~/Google Drive/My Drive/Projects/DAFM_OPRAM/results/granite_output"
+dataFolder = "/run/media/jon/Seagate_5TB/OPRAM_sonic_Nov26/"
 githubFolder = "~/git_repos/OPRAM/data"
-start = paste0(year,"-01-01")
+start = paste0(2055,"-01-01")
 
 
 
 # ===================================
 
 # Import data
-filein = paste0(species_name,"_100_",year,".csv")
-d10km= read.csv(file.path(dataFolder,species_name,"..",filein))
+if (is.na(rcp)) {
+filein_10km = list.files(paste0(species_name,"_100_",year,".csv"), 
+           path=file.path(dataFolder,species_name))
 
-filein_1km = paste0(species_name,"_1_",county,"_",year,".csv")
+filein_1km = list.files(paste0(species_name,"_1_",county,"_",year,".csv$"), 
+           path=file.path(dataFolder,species_name))
+} else {
+  filein_10km = list.files(paste0(species_name,"_100_rcp",rcp,"_",year,".csv"), 
+                           path=file.path(dataFolder,species_name))
+  
+  filein_1km = list.files(paste0(species_name,"_1_",county,"_rcp",rcp,"_",year,".csv$"), 
+                          path=file.path(dataFolder,species_name))
+  
+}
+
+d10km= read.csv(file.path(dataFolder,species_name,filein_10km))
+
 d1km = read.csv(file.path(dataFolder,species_name,filein_1km))
 
 
@@ -37,31 +51,31 @@ subset(grid_hectad, hectad=="L46")
 
 # +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 # Check the grid
-
-mayo_hectads = granite$hectad[granite$County=="Mayo"]
-
-grid_sub = subset(grid, county=="Mayo")
-hectad_sub = subset(grid_hectad, hectad%in% unique(grid_sub$hectad))
- 
-
-test1 = subset(grid, hectad=="M05")
-      
-ggplot() + 
-  geom_point(data=subset(grid_hectad, hectad%in% unique(grid_sub$hectad)),
-             aes(x=east+5e3,
-                 y=north+5e3),
-             shape=15, size=10.5) + 
-  geom_point(data=grid_sub, 
-             aes(x=east+500, 
-                 y=north+500),
-             colour="red", 
-             size=0.5,
-             alpha=0.8) +
-  coord_equal() +
-  theme_bw()
-
-unique(grid_hectad$east/10000)
-unique(grid_hectad$north/10000)
+# 
+# mayo_hectads = granite$hectad[granite$County=="Mayo"]
+# 
+# grid_sub = subset(grid, county=="Mayo")
+# hectad_sub = subset(grid_hectad, hectad%in% unique(grid_sub$hectad))
+#  
+# 
+# test1 = subset(grid, hectad=="M05")
+#       
+# ggplot() + 
+#   geom_point(data=subset(grid_hectad, hectad%in% unique(grid_sub$hectad)),
+#              aes(x=east+5e3,
+#                  y=north+5e3),
+#              shape=15, size=10.5) + 
+#   geom_point(data=grid_sub, 
+#              aes(x=east+500, 
+#                  y=north+500),
+#              colour="red", 
+#              size=0.5,
+#              alpha=0.8) +
+#   coord_equal() +
+#   theme_bw()
+# 
+# unique(grid_hectad$east/10000)
+# unique(grid_hectad$north/10000)
 # +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
@@ -78,7 +92,7 @@ d1km_start01$north = grid$north[match(d1km_start01$ID, grid$ID)]
 
 
 ################################################################################
-# All Ireland
+# All Ireland -----
 
 
 # Make GIS object for data
@@ -107,6 +121,28 @@ labs_emerge = c("Jan-Feb",
 # cols = c(  "#fec44f", "#fe9929", "#ec7014", "#cc4c02", "#993404", "#662506")
 # br = c(1,30,60,90, 120,250,350)
 
+## Emerge DOY anomaly plot ----
+ggplot() +
+  geom_sf(data=subset(sf_hectad,country=="NI"), 
+          aes(fill=country),
+          colour="grey", 
+          size=1) + 
+  geom_sf(data=sf_start01, aes(colour=emergeDOY_anomaly), size=2.5) + 
+  scale_color_fermenter("Date of\nEmergence\n anomaly",
+                     palette="PRGn",
+    limits=c(-10,10)
+  ) +
+  labs(title=paste(species_name, "Start Date:", start)) +
+  theme_void() + 
+  theme(legend.key.height = unit(dev.size()[2]/10 , "inches"),
+        legend.text = element_text(vjust=0)) +
+  guides(colour = guide_coloursteps(show.limits = TRUE))
+
+ggsave(paste0("~/Desktop/",species_name,"_anomaly_",start,".png"), bg="white")
+
+
+
+## Emerge DOY plot ----
 ggplot() +
   geom_sf(data=subset(sf_hectad,country=="NI"), 
           aes(fill=country),
@@ -114,13 +150,13 @@ ggplot() +
           size=1) + 
   geom_sf(data=sf_start01, aes(colour=emergeDOY), size=2.5) + 
   scale_color_stepsn("Date of\nEmergence",
-    colours = cols,
-    breaks = br,
-    values = (br-1)/(2000-1),
-    limits=c(1,2000),
-    # labels = ~ format(as.Date(start, format="%Y-%m-%d")+pmax(., 1,na.rm=TRUE), format = "%d %b %Y")
-    labels = labs_emerge,
-    right=FALSE
+                     colours = cols,
+                     breaks = br,
+                     values = (br-1)/(2000-1),
+                     limits=c(1,2000),
+                     # labels = ~ format(as.Date(start, format="%Y-%m-%d")+pmax(., 1,na.rm=TRUE), format = "%d %b %Y")
+                     labels = labs_emerge,
+                     right=FALSE
   ) +
   labs(title=paste(species_name, "Start Date:", start)) +
   theme_void() + 
@@ -129,6 +165,34 @@ ggplot() +
   guides(colour = guide_coloursteps(show.limits = TRUE))
 
 ggsave(paste0("~/Desktop/",species_name,"_",start,".png"), bg="white")
+
+## Emerge DOY plot ----
+ggplot() +
+  geom_sf(data=subset(sf_hectad,country=="NI"), 
+          aes(fill=country),
+          colour="grey", 
+          size=1) + 
+  geom_sf(data=sf_start01, aes(colour=emergeDOY_30yr), size=2.5) + 
+  scale_color_stepsn("Date of\nEmergence",
+                     colours = cols,
+                     breaks = br,
+                     values = (br-1)/(2000-1),
+                     limits=c(1,2000),
+                     # labels = ~ format(as.Date(start, format="%Y-%m-%d")+pmax(., 1,na.rm=TRUE), format = "%d %b %Y")
+                     labels = labs_emerge,
+                     right=FALSE
+  ) +
+  labs(title=paste(species_name, "Start Date:", start)) +
+  theme_void() + 
+  theme(legend.key.height = unit(dev.size()[2]/10 , "inches"),
+        legend.text = element_text(vjust=0)) +
+  guides(colour = guide_coloursteps(show.limits = TRUE))
+
+ggsave(paste0("~/Desktop/",species_name,"_30yr_",start,".png"), bg="white")
+
+
+
+
 
 # Bin width is 7 days
 
@@ -158,8 +222,8 @@ ggplot(data=d_start01,
         axis.text = element_text(size=14),
         axis.text.x = element_text(angle=45, hjust=1)) 
 
-+
-  guides(colour = guide_coloursteps(show.limits = FALSE))
+# +
+#   guides(colour = guide_coloursteps(show.limits = FALSE))
   
 
 # ==============================================
