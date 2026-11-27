@@ -4,7 +4,7 @@ library(ggplot2)
 library(sf)
 library(lubridate)
 rm(list=ls())
-species_name = "ips_sexdentatus"
+species_name = "ips_typographus"
 year = "2041-2070"
 rcp=85
 county = 6  # 6=cork
@@ -135,24 +135,24 @@ labs_emerge = c("Jan-Feb",
 # cols = c(  "#fec44f", "#fe9929", "#ec7014", "#cc4c02", "#993404", "#662506")
 # br = c(1,30,60,90, 120,250,350)
 
-## Emerge DOY anomaly plot ----
-ggplot() +
-  geom_sf(data=subset(sf_hectad,country=="NI"), 
-          aes(fill=country),
-          colour="grey", 
-          size=1) + 
-  geom_sf(data=sf_start01, aes(colour=emergeDOY_anomaly), size=2.5) + 
-  scale_color_fermenter("Date of\nEmergence\n anomaly",
-                        palette="PRGn",
-                        limits=c(-10,10)
-  ) +
-  labs(title=paste(species_name, "Start Date:", start)) +
-  theme_void() + 
-  theme(legend.key.height = unit(dev.size()[2]/10 , "inches"),
-        legend.text = element_text(vjust=0)) +
-  guides(colour = guide_coloursteps(show.limits = FALSE))
-
-ggsave(paste0("~/Desktop/",species_name,"_anomaly_",start,".png"), bg="white")
+# ## Emerge DOY anomaly plot ----
+# ggplot() +
+#   geom_sf(data=subset(sf_hectad,country=="NI"), 
+#           aes(fill=country),
+#           colour="grey", 
+#           size=1) + 
+#   geom_sf(data=sf_start01, aes(colour=emergeDOY_anomaly), size=2.5) + 
+#   scale_color_fermenter("Date of\nEmergence\n anomaly",
+#                         palette="PRGn",
+#                         limits=c(-10,10)
+#   ) +
+#   labs(title=paste(species_name, "Start Date:", start)) +
+#   theme_void() + 
+#   theme(legend.key.height = unit(dev.size()[2]/10 , "inches"),
+#         legend.text = element_text(vjust=0)) +
+#   guides(colour = guide_coloursteps(show.limits = FALSE))
+# 
+# ggsave(paste0("~/Desktop/",species_name,"_anomaly_",start,".png"), bg="white")
 
 
 
@@ -179,6 +179,11 @@ ggplot() +
   guides(colour = guide_coloursteps(show.limits = FALSE))
 
 ggsave(paste0("~/Desktop/",species_name,"_",start,".png"), bg="white")
+
+
+
+
+
 
 ## Emerge DOY plot ----
 ggplot() +
@@ -207,39 +212,71 @@ ggsave(paste0("~/Desktop/",species_name,"_30yr_",start,".png"), bg="white")
 
 
 
-
+## Bar plot -----
 # Bin width is 7 days
 
-# # Add in binning variable
-# d_start01$bin = NA
-# for (b in 2:length(br)) {
-#   idx = d_start01$emergeDOY>=br[b-1] & d_start01$emergeDOY<br[b]
-#   d_start01$bin[idx] = labs_emerge[b-1]
-# }
-#   
-# ggplot(data=d_start01,
-#        aes(x=bin,
-#            fill=bin)) + 
-#   geom_bar() + 
-#   labs(x="Date of emergence",
-#        y = "Number of 10km squares",
-#        title = species_name) + 
-#   lims(x=labs_emerge) +
-#   # scale_x_discrete(labels=labs_emerge) +
-#   scale_fill_manual("Date of\nEmergence",
-#                           values =  setNames(cols, labs_emerge),
-#                     limits=labs_emerge) +
-#   theme_bw() + 
-#   theme(legend.key.height = unit(dev.size()[2]/10 , "inches"),
-#         panel.grid = element_blank(),
-#         axis.title = element_text(size=20),
-#         axis.text = element_text(size=14),
-#         axis.text.x = element_text(angle=45, hjust=1)) 
-# 
-# # +
-# #   guides(colour = guide_coloursteps(show.limits = FALSE))
-#   
-# 
+# Add in binning variable
+d_start01$bin = NA
+for (b in 2:length(br)) {
+  idx = d_start01$emergeDOY>=br[b-1] & d_start01$emergeDOY<br[b]
+  d_start01$bin[idx] = labs_emerge[b-1]
+}
+
+ggplot(data=d_start01,
+       aes(x=bin,
+           fill=bin)) +
+  geom_bar() +
+  labs(x="Date of emergence",
+       y = "Number of 10km squares",
+       title = species_name) +
+  lims(x=labs_emerge) +
+  # scale_x_discrete(labels=labs_emerge) +
+  scale_fill_manual("Date of\nEmergence",
+                          values =  setNames(cols, labs_emerge),
+                    limits=labs_emerge) +
+  theme_bw() +
+  theme(legend.position = "none",
+        panel.grid = element_blank(),
+        axis.title = element_text(size=20),
+        axis.text = element_text(size=14),
+        axis.text.x = element_text(angle=45, hjust=1))
+
+ggsave(paste0("~/Desktop/",species_name,"_",year,"__barplot_",start,".png"), bg="white")
+
+
+
+
+d_start01$bin = NA
+for (b in 2:length(br)) {
+  idx = d_start01$emergeDOY_30yr>=br[b-1] & d_start01$emergeDOY_30yr<br[b]
+  d_start01$bin[idx] = labs_emerge[b-1]
+}
+
+ggplot(data=d_start01,
+       aes(x=bin,
+           fill=bin)) +
+  geom_bar() +
+  labs(x="Date of emergence\n 30yr",
+       y = "Number of 10km squares",
+       title = species_name) +
+  lims(x=labs_emerge) +
+  # scale_x_discrete(labels=labs_emerge) +
+  scale_fill_manual("Date of\nEmergence",
+                    values =  setNames(cols, labs_emerge),
+                    limits=labs_emerge) +
+  theme_bw() +
+  theme(legend.position = "none",
+        panel.grid = element_blank(),
+        axis.title = element_text(size=20),
+        axis.text = element_text(size=14),
+        axis.text.x = element_text(angle=45, hjust=1))
+
+ggsave(paste0("~/Desktop/",species_name,"_30yr_barplot_",start,".png"), bg="white")
+
+# +
+#   guides(colour = guide_coloursteps(show.limits = FALSE))
+
+
 # ==============================================
 # 
 # ggplot(data=d_start01,
